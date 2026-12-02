@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>สรุปยาคืน HOSxP</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: clinical, quiet, fast — a counter tool used many times a day
+   IDEA: a dispensing slip — paste in, slip text out
+   PICTURE: the live HOSxP text, large, beside the paste box
+   COLOUR and TYPE: white ground, deep teal header, amber for ยาที่ไม่มารับ; IBM Plex Sans Thai (Tahoma fallback offline)
+   LAYOUT: paste + settings left, output right; stacks under 900px */
+:root{color-scheme:light dark;--bg:light-dark(#f4f7f7,#0d1517);--card:light-dark(#fff,#142023);--ink:light-dark(#10292e,#e4eef0);--mute:light-dark(#5b7177,#93a8ad);--line:light-dark(#d9e3e4,#24363a);--teal:#0b5d6b;--teal2:light-dark(#e3f0f1,#173a40);--ok:light-dark(#0b5d6b,#5ec8d6);--amber:light-dark(#b45309,#f59e0b);--amberbg:light-dark(#fff4e5,#3a2a10);--bad:light-dark(#b91c1c,#f87171)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans Thai",Tahoma,system-ui,sans-serif;overflow-x:clip}
+header{background:var(--teal);color:#fff;padding:18px max(4vw,16px)}
+header h1{margin:0;font-size:clamp(22px,3vw,32px);line-height:1.15}
+header p{margin:4px 0 0;opacity:.85;font-size:15px}
+main{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:20px;padding:20px max(4vw,16px) 40px;max-width:1300px;margin:0 auto}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px}
+.card+.card{margin-top:16px}
+h2{font-size:17px;margin:0 0 10px;font-weight:600}
+.row{display:flex;flex-wrap:wrap;gap:12px;align-items:end}
+label.f{display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--mute)}
+input,textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:9px 10px;min-height:44px}
+textarea{width:100%;min-height:190px;font-size:15px;line-height:1.6;resize:vertical;tab-size:12}
+input:focus-visible,textarea:focus-visible,button:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+button{font:inherit;font-size:15px;min-height:44px;padding:8px 14px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+button.pri{background:var(--teal);color:#fff;border-color:var(--teal);font-weight:600}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{border:0;border-radius:0;min-height:42px}
+.seg button[aria-pressed=true]{background:var(--teal2);color:var(--ok);font-weight:600}
+.big{font-size:20px;font-weight:600;padding-bottom:6px}
+.hint{font-size:13px;color:var(--mute);margin:8px 0 0}
+table{width:100%;border-collapse:collapse;margin-top:10px;font-size:14px}
+th{font-weight:500;color:var(--mute);text-align:start;font-size:13px;padding:6px;border-bottom:1px solid var(--line)}
+td{padding:6px;border-bottom:1px solid var(--line)}
+.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+tr.err td{color:var(--bad)}
+select{font:inherit;font-size:15px;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:6px 8px;min-height:40px}
+select:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+.uo{display:block;margin-top:6px;width:120px;min-height:40px;padding:6px 8px;font-size:15px}.uo[hidden]{display:none}
+.out{position:sticky;top:16px;align-self:start}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:14px}
+.stat{border-radius:10px;padding:10px 12px;background:var(--teal2)}
+.stat.no{background:var(--amberbg)}
+.stat b{display:block;font-size:clamp(22px,3vw,30px);line-height:1.1;font-variant-numeric:tabular-nums}
+.stat.no b{color:var(--amber)}
+.stat span{font-size:13px;color:var(--mute)}
+#txt{white-space:pre-wrap;font-size:17px;line-height:1.7;background:var(--bg);border:1px dashed var(--line);border-radius:10px;padding:16px;min-height:160px;overflow-wrap:anywhere}
+.copyrow{display:flex;gap:10px;align-items:center;margin-top:12px;flex-wrap:wrap}
+#msg{font-size:14px;color:var(--ok)}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}.out{position:static}}
+@media(max-width:600px){table{font-size:13px}}
+@media(prefers-reduced-motion:no-preference){#txt{transition:background .25s}#txt.flash{background:var(--teal2)}}
+</style>
+</head>
+<body>
+<header><h1>สรุปรายการยาคืนที่ผู้ป่วยไม่มารับยา</h1><p>งานบริการเภสัชกรรมผู้ป่วยนอก กลุ่มงานเภสัชกรรม โรงพยาบาลสกลนคร</p></header>
+<main>
+<section>
+  <div class="card">
+    <div class="row">
+      <label class="f">วันที่มารับยา<input type="date" id="date"></label>
+      <div style="display:flex;flex-direction:column;gap:4px"><span style="font-size:14px;color:var(--mute)">ปี</span>
+        <div class="seg" role="group"><button id="be" aria-pressed="true">พ.ศ.</button><button id="ce" aria-pressed="false">ค.ศ.</button></div></div>
+      <label class="f">มารับยา (รายการ)<input type="number" id="okn" min="0" step="1" inputmode="numeric" style="width:120px"></label>
+      <label class="f">ไม่มารับยา (รายการ)<input type="number" id="non" min="0" step="1" inputmode="numeric" style="width:120px"></label>
+      <div class="big" id="dshow"></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>วางรายการยาที่ไม่มารับ</h2>
+    <textarea id="paste" spellcheck="false" placeholder="วางรายการยา เช่น&#10;Amoxicillin 500 MG CAP	20	1&#10;Paracetamol 500 MG TAB	20	1"></textarea>
+    <div class="row" style="margin-top:10px"><button id="clear">ล้าง</button><button class="pri" id="pasteBtn">แปลงเป็นข้อความ note ใน HOSxP</button></div>
+    <p class="hint">จำนวนรายการ “มารับ/ไม่มารับ” ตั้งให้เท่ากับจำนวนรายการที่วางโดยอัตโนมัติ แก้ไขเองได้<br>หน่วยตั้งต้นเป็น “เม็ด” เปลี่ยนได้ที่คอลัมน์หน่วยของแต่ละรายการ<br>แต่ละบรรทัด = 1 รายการ เรียง ชื่อรายการ · จำนวน · ราคา (คั่นด้วย Tab จาก Excel หรือเว้นวรรคก็ได้) ถ้ามีหัวตารางหรือคอลัมน์รวมราคาติดมา เครื่องมือจะข้ามให้</p>
+    <table><thead><tr><th>#</th><th>ชื่อรายการ</th><th class="n">จำนวน</th><th class="n">ราคา</th><th class="n">รวม</th><th>หน่วย</th></tr></thead><tbody id="tb"></tbody></table>
+  </div>
+</section>
+
+<aside class="out card">
+  <h2>ข้อความ note สำหรับ HOSxP</h2>
+  <div class="stats">
+    <div class="stat"><b id="sOk">0</b><span>มารับ (รายการ)</span></div>
+    <div class="stat no"><b id="sNo">0</b><span>ไม่มารับ (รายการ)</span></div>
+    <div class="stat no"><b id="sVal">0</b><span>มูลค่ายารวม (บาท)</span></div>
+  </div>
+  <div id="txt"></div>
+  <div class="copyrow"><button class="pri" id="copy">คัดลอกข้อความ</button><span id="msg" aria-live="polite"></span></div>
+</aside>
+</main>
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const isNum=s=>/^-?[\d,]*\.?\d+$/.test(String(s).trim());
+const num=s=>parseFloat(String(s).replace(/,/g,''));
+const fmt=n=>(Math.round(n*100)/100).toLocaleString('en-US',{maximumFractionDigits:2});
+let era='be',touchOk=false,touchNo=false;
+const t=new Date();$('date').value=t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0');
+$('paste').value='Amoxicillin 500 MG CAP\t20\t1\nParacetamol 500 MG TAB\t20\t1';
+try{const s=JSON.parse(localStorage.getItem('hisPaste')||'null');if(s&&s.era)era=s.era}catch(e){}
+
+function parse(text){
+ const items=[],bad=[];
+ text.split(/\r?\n/).forEach(line=>{
+  if(!line.trim())return;
+  let c=line.includes('\t')?line.split('\t').map(x=>x.trim()).filter((x,i,a)=>x!==''||i<a.length-1):null;
+  if(!c||c.length<3){const m=line.trim().match(/^(.*?)\s+([\d,]*\.?\d+)\s+([\d,]*\.?\d+)(?:\s+[\d,]*\.?\d+)?$/);c=m?[m[1],m[2],m[3]]:null}
+  if(c&&c.length>=3&&c[0]&&isNum(c[1])&&isNum(c[2]))items.push({name:c[0],qty:num(c[1]),price:num(c[2])});
+  else if(c&&c.length>=3&&!isNum(c[1]))return; /* header row */
+  else bad.push(line.trim());
+ });
+ return {items,bad};
+}
+function dateText(){const v=$('date').value;if(!v)return 'xx/xx/xxxx';const [y,m,d]=v.split('-');return d+'/'+m+'/'+(era==='be'?(+y+543):y)}
+const UNITS=['เม็ด','แคปซูล','หลอด','ขวด','กล่อง','ซอง','ไวแอล','แอมพูล','ด้าม'];
+const units={}; /* name -> {sel, other} */
+const unitOf=n=>{const u=units[n];if(!u||!u.sel)return 'เม็ด';if(u.sel==='other')return (u.other||'').trim()||'หน่วย';return u.sel};
+let items=[];
+function render(full=true){
+ if(full){
+  const p=parse($('paste').value);items=p.items;
+  $('tb').innerHTML=items.map((r,i)=>{const u=units[r.name]||{sel:'เม็ด',other:''};
+   const opts=UNITS.map(x=>`<option${u.sel===x?' selected':''}>${x}</option>`).join('')+`<option value="other"${u.sel==='other'?' selected':''}>อื่นๆ (ระบุเอง)</option>`;
+   return `<tr data-n="${esc(r.name)}"><td>${i+1}</td><td>${esc(r.name)}</td><td class="n">${fmt(r.qty)}</td><td class="n">${fmt(r.price)}</td><td class="n">${fmt(r.qty*r.price)}</td>
+   <td><select class="u" aria-label="หน่วยของ ${esc(r.name)}">${opts}</select><input class="uo" placeholder="พิมพ์หน่วย" value="${esc(u.other)}" ${u.sel==='other'?'':'hidden'}></td></tr>`}).join('')
+   +p.bad.map(b=>`<tr class="err"><td>!</td><td colspan="5">อ่านบรรทัดนี้ไม่ได้: ${esc(b)}</td></tr>`).join('');
+ }
+ if(!touchOk)$('okn').value=items.length;
+ if(!touchNo)$('non').value=items.length;
+ const ok=Math.max(0,parseInt($('okn').value)||0),no=Math.max(0,parseInt($('non').value)||0);
+ const total=items.reduce((a,r)=>a+r.qty*r.price,0);
+ $('sOk').textContent=ok;$('sNo').textContent=no;$('sVal').textContent=fmt(total);$('dshow').textContent=dateText();
+ const sep='\n';
+ let s='ผู้ป่วยมารับยาวันที่ '+dateText()+' ';
+ if(!items.length&&!no)s+=`มารับยาครบ ${ok} รายการ`;
+ else{
+  s+=`มารับยา ${ok} รายการ แต่ไม่มารับยา ${no} รายการ ดังนี้`;
+  items.forEach((r,i)=>{const u=unitOf(r.name);s+=`${sep}${i+1}. ${r.name} ${u}${/[A-Za-z0-9]$/.test(u)?' ':''}ละ ${fmt(r.price)} บาท จำนวน ${fmt(r.qty)} ${u} = ${fmt(r.qty*r.price)} บาท`});
+  s+=`${sep}มูลค่ายารวม ${fmt(total)} บาท`;
+ }
+ $('txt').textContent=s;
+ try{localStorage.setItem('hisPaste',JSON.stringify({era}))}catch(e){}
+}
+$('tb').addEventListener('change',e=>{if(!e.target.classList.contains('u'))return;const tr=e.target.closest('tr'),n=tr.dataset.n,o=tr.querySelector('.uo');
+ units[n]=units[n]||{sel:'เม็ด',other:''};units[n].sel=e.target.value;o.hidden=e.target.value!=='other';if(!o.hidden)o.focus();render(false)});
+$('tb').addEventListener('input',e=>{if(!e.target.classList.contains('uo'))return;const n=e.target.closest('tr').dataset.n;units[n].other=e.target.value;render(false)});
+const seg=(a,b,get,set,va,vb)=>{const up=v=>{set(v);$(a).setAttribute('aria-pressed',v===va);$(b).setAttribute('aria-pressed',v===vb);render()};$(a).onclick=()=>up(va);$(b).onclick=()=>up(vb);up(get())};
+$('paste').addEventListener('input',()=>render(true));
+$('date').addEventListener('input',()=>render(false));
+$('okn').addEventListener('input',()=>{touchOk=true;render(false)});
+$('non').addEventListener('input',()=>{touchNo=true;render(false)});
+$('clear').onclick=()=>{$('paste').value='';touchOk=touchNo=false;$('msg').textContent='';render();$('paste').focus()};
+$('pasteBtn').onclick=async()=>{try{const c=await navigator.clipboard.readText();if(c.trim()){$('paste').value=c;touchOk=touchNo=false}}catch(e){}render();$('txt').classList.add('flash');setTimeout(()=>$('txt').classList.remove('flash'),400)};
+$('copy').onclick=async()=>{const s=$('txt').textContent;
+ try{await navigator.clipboard.writeText(s);$('msg').textContent='คัดลอกแล้ว ✓'}
+ catch(e){const r=document.createRange();r.selectNodeContents($('txt'));const g=getSelection();g.removeAllRanges();g.addRange(r);
+  try{document.execCommand('copy');$('msg').textContent='คัดลอกแล้ว ✓'}catch(e2){$('msg').textContent='เลือกข้อความไว้แล้ว กด Ctrl+C'}}
+ $('txt').classList.add('flash');setTimeout(()=>$('txt').classList.remove('flash'),400)};
+seg('be','ce',()=>era,v=>era=v,'be','ce');
+}
+</script>
+</body>
+</html>
