@@ -40,6 +40,18 @@ th{font-weight:500;color:var(--mute);text-align:start;font-size:13px;padding:6px
 td{padding:6px;border-bottom:1px solid var(--line)}
 .n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 tr.err td{color:var(--bad)}
+.dp{position:relative;display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--mute)}
+#date{min-width:170px;text-align:start;font-size:17px;font-weight:600}
+.cal{position:absolute;top:100%;left:0;z-index:10;margin-top:6px;width:300px;max-width:calc(100vw - 32px);background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.18);padding:10px;color:var(--ink)}
+.calh{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
+.calh b{font-size:16px}.calh button{border:0;font-size:22px;padding:4px 14px;min-height:40px}
+.calg{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px;text-align:center}
+.calg .dow{font-size:12px;color:var(--mute);padding:4px 0}
+.calg button{min-height:38px;padding:0;border:0;border-radius:8px;font-size:15px;background:none}
+.calg button:hover{background:var(--teal2)}
+.calg button.tdy{box-shadow:inset 0 0 0 1px var(--teal)}
+.calg button.sel{background:var(--teal);color:#fff;font-weight:600}
+.ctoday{width:100%;margin-top:8px;min-height:38px;color:var(--ok)}
 select{font:inherit;font-size:15px;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:6px 8px;min-height:40px}
 select:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
 .uo{display:block;margin-top:6px;width:120px;min-height:40px;padding:6px 8px;font-size:15px}.uo[hidden]{display:none}
@@ -64,19 +76,24 @@ select:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
 <section>
   <div class="card">
     <div class="row">
-      <label class="f">วันที่มารับยา<input type="date" id="date"></label>
+      <div class="f dp"><span>วันที่มารับยา</span><button type="button" id="date" aria-haspopup="dialog" aria-expanded="false"></button>
+        <div id="cal" class="cal" role="dialog" aria-label="เลือกวันที่" hidden>
+          <div class="calh"><button type="button" id="pm" aria-label="เดือนก่อน">‹</button><b id="cm"></b><button type="button" id="nm" aria-label="เดือนถัดไป">›</button></div>
+          <div class="calg" id="cg"></div>
+          <button type="button" id="ctoday" class="ctoday">วันนี้</button>
+        </div></div>
       <div style="display:flex;flex-direction:column;gap:4px"><span style="font-size:14px;color:var(--mute)">ปี</span>
         <div class="seg" role="group"><button id="be" aria-pressed="true">พ.ศ.</button><button id="ce" aria-pressed="false">ค.ศ.</button></div></div>
       <label class="f">มารับยา (รายการ)<input type="number" id="okn" min="0" step="1" inputmode="numeric" style="width:120px"></label>
       <label class="f">ไม่มารับยา (รายการ)<input type="number" id="non" min="0" step="1" inputmode="numeric" style="width:120px"></label>
-      <div class="big" id="dshow"></div>
     </div>
   </div>
 
   <div class="card">
     <h2>วางรายการยาที่ไม่มารับ</h2>
     <textarea id="paste" spellcheck="false" placeholder="วางรายการยาที่นี่ (ชื่อรายการ · จำนวน · ราคา)"></textarea>
-    <div class="row" style="margin-top:10px"><button id="clear">ล้าง</button><button class="pri" id="pasteBtn">แปลงเป็นข้อความ note ใน HOSxP</button></div>
+    <div class="row" style="margin-top:10px"><button id="clear">ล้าง</button><button class="pri" id="pasteBtn">แปลงเป็นข้อความ note ใน HOSxP</button><button id="copyItems" title="คัดลอกเฉพาะ ชื่อยา · จำนวน · ราคา ไปวางใน Sheet">คัดลอกรายการยา</button></div>
+    <p class="hint" id="msg2" aria-live="polite" style="color:var(--ok)"></p>
     <p class="hint">จำนวนรายการ “มารับ/ไม่มารับ” ตั้งให้เท่ากับจำนวนรายการที่วางโดยอัตโนมัติ แก้ไขเองได้<br>หน่วยตั้งต้นเป็น “เม็ด” เปลี่ยนได้ที่คอลัมน์หน่วยของแต่ละรายการ<br>แต่ละบรรทัด = 1 รายการ เรียง ชื่อรายการ · จำนวน · ราคา (คั่นด้วย Tab จาก Excel หรือเว้นวรรคก็ได้) ถ้ามีหัวตารางหรือคอลัมน์รวมราคาติดมา เครื่องมือจะข้ามให้</p>
     <table><thead><tr><th>#</th><th>ชื่อรายการ</th><th class="n">จำนวน</th><th class="n">ราคา</th><th class="n">รวม</th><th>หน่วย</th></tr></thead><tbody id="tb"></tbody></table>
   </div>
@@ -101,7 +118,7 @@ const isNum=s=>/^-?[\d,]*\.?\d+$/.test(String(s).trim());
 const num=s=>parseFloat(String(s).replace(/,/g,''));
 const fmt=n=>(Math.round(n*100)/100).toLocaleString('en-US',{maximumFractionDigits:2});
 let era='be',touchOk=false,touchNo=false;
-const t=new Date();$('date').value=t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0');
+const t=new Date();let sel=new Date(t.getFullYear(),t.getMonth(),t.getDate()),view=new Date(sel.getFullYear(),sel.getMonth(),1);
 try{const s=JSON.parse(localStorage.getItem('hisPaste')||'null');if(s&&s.era)era=s.era}catch(e){}
 
 function parse(text){
@@ -116,7 +133,20 @@ function parse(text){
  });
  return {items,bad};
 }
-function dateText(){const v=$('date').value;if(!v)return 'xx/xx/xxxx';const [y,m,d]=v.split('-');return d+'/'+m+'/'+(era==='be'?(+y+543):y)}
+const p2=n=>String(n).padStart(2,'0');
+function dateText(){return p2(sel.getDate())+'/'+p2(sel.getMonth()+1)+'/'+(era==='be'?sel.getFullYear()+543:sel.getFullYear())}
+const TM=['มกราคม','กุมภาพันธ์','มีนาคม','เมษายน','พฤษภาคม','มิถุนายน','กรกฎาคม','สิงหาคม','กันยายน','ตุลาคม','พฤศจิกายน','ธันวาคม'];
+function drawCal(){
+ const y=view.getFullYear(),m=view.getMonth();$('cm').textContent=TM[m]+' '+(era==='be'?y+543:y);
+ const first=new Date(y,m,1).getDay(),days=new Date(y,m+1,0).getDate();
+ let h=['อา','จ','อ','พ','พฤ','ศ','ส'].map(d=>`<span class="dow">${d}</span>`).join('');
+ for(let i=0;i<first;i++)h+='<span></span>';
+ for(let d=1;d<=days;d++){const isSel=sel.getFullYear()===y&&sel.getMonth()===m&&sel.getDate()===d,isT=t.getFullYear()===y&&t.getMonth()===m&&t.getDate()===d;
+  h+=`<button type="button" data-d="${d}" class="${isSel?'sel':''}${isT?' tdy':''}">${d}</button>`}
+ $('cg').innerHTML=h;
+}
+const openCal=o=>{$('cal').hidden=!o;$('date').setAttribute('aria-expanded',o);if(o){view=new Date(sel.getFullYear(),sel.getMonth(),1);drawCal();const b=$('cg').querySelector('.sel');b&&b.focus()}};
+const pick=d=>{sel=d;openCal(false);$('date').focus();render(false)};
 const UNITS=['เม็ด','แคปซูล','หลอด','ขวด','กล่อง','ซอง','ไวแอล','แอมพูล','ด้าม'];
 const units={}; /* name -> {sel, other} */
 const unitOf=n=>{const u=units[n];if(!u||!u.sel)return 'เม็ด';if(u.sel==='other')return (u.other||'').trim()||'หน่วย';return u.sel};
@@ -134,7 +164,8 @@ function render(full=true){
  if(!touchNo)$('non').value=items.length;
  const ok=Math.max(0,parseInt($('okn').value)||0),no=Math.max(0,parseInt($('non').value)||0);
  const total=items.reduce((a,r)=>a+r.qty*r.price,0);
- $('sOk').textContent=ok;$('sNo').textContent=no;$('sVal').textContent=fmt(total);$('dshow').textContent=dateText();
+ $('date').textContent=dateText()+'  ▾';if(!$('cal').hidden)drawCal();
+ $('sOk').textContent=ok;$('sNo').textContent=no;$('sVal').textContent=fmt(total);
  const sep='\n';
  let s='ผู้ป่วยมารับยาวันที่ '+dateText()+' ';
  if(!items.length&&!no)s+=`มารับยาครบ ${ok} รายการ`;
@@ -152,10 +183,25 @@ $('tb').addEventListener('change',e=>{if(!e.target.classList.contains('u'))retur
 $('tb').addEventListener('input',e=>{if(!e.target.classList.contains('uo'))return;const n=e.target.closest('tr').dataset.n;units[n].other=e.target.value;render(false)});
 const seg=(a,b,get,set,va,vb)=>{const up=v=>{set(v);$(a).setAttribute('aria-pressed',v===va);$(b).setAttribute('aria-pressed',v===vb);render()};$(a).onclick=()=>up(va);$(b).onclick=()=>up(vb);up(get())};
 $('paste').addEventListener('input',()=>render(true));
-$('date').addEventListener('input',()=>render(false));
+$('date').onclick=()=>openCal($('cal').hidden);
+$('pm').onclick=()=>{view.setMonth(view.getMonth()-1);drawCal()};
+$('nm').onclick=()=>{view.setMonth(view.getMonth()+1);drawCal()};
+$('cg').onclick=e=>{const d=e.target.dataset&&e.target.dataset.d;if(d)pick(new Date(view.getFullYear(),view.getMonth(),+d))};
+$('ctoday').onclick=()=>pick(new Date(t.getFullYear(),t.getMonth(),t.getDate()));
+document.addEventListener('click',e=>{if(!$('cal').hidden&&!e.target.closest('.dp'))openCal(false)});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('cal').hidden){openCal(false);$('date').focus()}});
 $('okn').addEventListener('input',()=>{touchOk=true;render(false)});
 $('non').addEventListener('input',()=>{touchNo=true;render(false)});
 $('clear').onclick=()=>{$('paste').value='';touchOk=touchNo=false;$('msg').textContent='';render();$('paste').focus()};
+async function copyText(text){
+ try{await navigator.clipboard.writeText(text);return true}catch(e){}
+ const ta=document.createElement('textarea');ta.value=text;ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.select();
+ let ok=false;try{ok=document.execCommand('copy')}catch(e){}ta.remove();return ok}
+$('copyItems').onclick=async()=>{
+ if(!items.length){$('msg2').textContent='ยังไม่มีรายการยาให้คัดลอก';return}
+ const g=2;
+ const tsv=items.map(r=>[r.name,...Array(g).fill(''),r.qty,r.price].join('\t')).join('\n');
+ $('msg2').textContent=(await copyText(tsv))?`คัดลอก ${items.length} รายการแล้ว ✓`:'คัดลอกไม่สำเร็จ ลองอีกครั้ง'};
 $('pasteBtn').onclick=async()=>{try{const c=await navigator.clipboard.readText();if(c.trim()){$('paste').value=c;touchOk=touchNo=false}}catch(e){}render();$('txt').classList.add('flash');setTimeout(()=>$('txt').classList.remove('flash'),400)};
 $('copy').onclick=async()=>{const s=$('txt').textContent;
  try{await navigator.clipboard.writeText(s);$('msg').textContent='คัดลอกแล้ว ✓'}
