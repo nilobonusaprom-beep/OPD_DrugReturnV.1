@@ -75,7 +75,7 @@ select:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
 
   <div class="card">
     <h2>วางรายการยาที่ไม่มารับ</h2>
-    <textarea id="paste" spellcheck="false" placeholder="วางรายการยา เช่น&#10;Amoxicillin 500 MG CAP	20	1&#10;Paracetamol 500 MG TAB	20	1"></textarea>
+    <textarea id="paste" spellcheck="false" placeholder="วางรายการยาที่นี่ (ชื่อรายการ · จำนวน · ราคา)"></textarea>
     <div class="row" style="margin-top:10px"><button id="clear">ล้าง</button><button class="pri" id="pasteBtn">แปลงเป็นข้อความ note ใน HOSxP</button></div>
     <p class="hint">จำนวนรายการ “มารับ/ไม่มารับ” ตั้งให้เท่ากับจำนวนรายการที่วางโดยอัตโนมัติ แก้ไขเองได้<br>หน่วยตั้งต้นเป็น “เม็ด” เปลี่ยนได้ที่คอลัมน์หน่วยของแต่ละรายการ<br>แต่ละบรรทัด = 1 รายการ เรียง ชื่อรายการ · จำนวน · ราคา (คั่นด้วย Tab จาก Excel หรือเว้นวรรคก็ได้) ถ้ามีหัวตารางหรือคอลัมน์รวมราคาติดมา เครื่องมือจะข้ามให้</p>
     <table><thead><tr><th>#</th><th>ชื่อรายการ</th><th class="n">จำนวน</th><th class="n">ราคา</th><th class="n">รวม</th><th>หน่วย</th></tr></thead><tbody id="tb"></tbody></table>
@@ -102,7 +102,6 @@ const num=s=>parseFloat(String(s).replace(/,/g,''));
 const fmt=n=>(Math.round(n*100)/100).toLocaleString('en-US',{maximumFractionDigits:2});
 let era='be',touchOk=false,touchNo=false;
 const t=new Date();$('date').value=t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0');
-$('paste').value='Amoxicillin 500 MG CAP\t20\t1\nParacetamol 500 MG TAB\t20\t1';
 try{const s=JSON.parse(localStorage.getItem('hisPaste')||'null');if(s&&s.era)era=s.era}catch(e){}
 
 function parse(text){
@@ -144,6 +143,7 @@ function render(full=true){
   items.forEach((r,i)=>{const u=unitOf(r.name);s+=`${sep}${i+1}. ${r.name} ${u}${/[A-Za-z0-9]$/.test(u)?' ':''}ละ ${fmt(r.price)} บาท จำนวน ${fmt(r.qty)} ${u} = ${fmt(r.qty*r.price)} บาท`});
   s+=`${sep}มูลค่ายารวม ${fmt(total)} บาท`;
  }
+ if(!items.length&&!ok&&!no)s='— วางรายการยาทางซ้ายเพื่อสร้างข้อความ —';
  $('txt').textContent=s;
  try{localStorage.setItem('hisPaste',JSON.stringify({era}))}catch(e){}
 }
