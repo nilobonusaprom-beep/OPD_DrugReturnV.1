@@ -197,16 +197,24 @@ async function copyText(text){
  try{await navigator.clipboard.writeText(text);return true}catch(e){}
  const ta=document.createElement('textarea');ta.value=text;ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.select();
  let ok=false;try{ok=document.execCommand('copy')}catch(e){}ta.remove();return ok}
+async function copyRich(plain,html){
+ try{if(window.ClipboardItem){await navigator.clipboard.write([new ClipboardItem({'text/plain':new Blob([plain],{type:'text/plain'}),'text/html':new Blob([html],{type:'text/html'})})]);return true}}catch(e){}
+ let ok=false;const h=e=>{e.clipboardData.setData('text/plain',plain);e.clipboardData.setData('text/html',html);e.preventDefault()};
+ document.addEventListener('copy',h);try{ok=document.execCommand('copy')}catch(e){}document.removeEventListener('copy',h);
+ if(ok)return true;try{await navigator.clipboard.writeText(plain);return true}catch(e){return false}}
 $('copyItems').onclick=async()=>{
  if(!items.length){$('msg2').textContent='ยังไม่มีรายการยาให้คัดลอก';return}
  const g=2;
  const tsv=items.map(r=>[r.name,...Array(g).fill(''),r.qty,r.price].join('\t')).join('\n');
- $('msg2').textContent=(await copyText(tsv))?`คัดลอก ${items.length} รายการแล้ว ✓`:'คัดลอกไม่สำเร็จ ลองอีกครั้ง'};
+ const F="font-family:Arial,sans-serif;font-size:11pt";
+ const html=`<table style="border-collapse:collapse;${F}">${items.map(r=>`<tr><td style="${F}">${esc(r.name)}</td>${'<td></td>'.repeat(g)}<td style="${F}">${r.qty}</td><td style="${F}">${r.price}</td></tr>`).join('')}</table>`;
+ $('msg2').textContent=(await copyRich(tsv,html))?`คัดลอก ${items.length} รายการแล้ว ✓`:'คัดลอกไม่สำเร็จ ลองอีกครั้ง'};
 $('pasteBtn').onclick=async()=>{try{const c=await navigator.clipboard.readText();if(c.trim()){$('paste').value=c;touchOk=touchNo=false}}catch(e){}render();$('txt').classList.add('flash');setTimeout(()=>$('txt').classList.remove('flash'),400)};
 $('copy').onclick=async()=>{const s=$('txt').textContent;
- try{await navigator.clipboard.writeText(s);$('msg').textContent='คัดลอกแล้ว ✓'}
- catch(e){const r=document.createRange();r.selectNodeContents($('txt'));const g=getSelection();g.removeAllRanges();g.addRange(r);
-  try{document.execCommand('copy');$('msg').textContent='คัดลอกแล้ว ✓'}catch(e2){$('msg').textContent='เลือกข้อความไว้แล้ว กด Ctrl+C'}}
+ const html=`<div style="font-family:'Cordia New',CordiaUPC,sans-serif;font-size:12pt">${s.split('\n').map(l=>esc(l)||'&nbsp;').join('<br>')}</div>`;
+ const done=()=>{$('msg').textContent='คัดลอกแล้ว ✓'};
+ const ok=await copyRich(s,html);
+ if(ok)done();else{const r=document.createRange();r.selectNodeContents($('txt'));const g=getSelection();g.removeAllRanges();g.addRange(r);$('msg').textContent='เลือกข้อความไว้แล้ว กด Ctrl+C'}
  $('txt').classList.add('flash');setTimeout(()=>$('txt').classList.remove('flash'),400)};
 seg('be','ce',()=>era,v=>era=v,'be','ce');
 }
