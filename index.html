@@ -12,7 +12,7 @@
    PICTURE: the live HOSxP text, large, beside the paste box
    COLOUR and TYPE: white ground, deep teal header, amber for ยาที่ไม่มารับ; IBM Plex Sans Thai (Tahoma fallback offline)
    LAYOUT: paste + settings left, output right; stacks under 900px */
-:root{color-scheme:light dark;--bg:light-dark(#f4f7f7,#0d1517);--card:light-dark(#fff,#142023);--ink:light-dark(#10292e,#e4eef0);--mute:light-dark(#5b7177,#93a8ad);--line:light-dark(#d9e3e4,#24363a);--teal:#0b5d6b;--teal2:light-dark(#e3f0f1,#173a40);--ok:light-dark(#0b5d6b,#5ec8d6);--amber:light-dark(#b45309,#f59e0b);--amberbg:light-dark(#fff4e5,#3a2a10);--bad:light-dark(#b91c1c,#f87171)}
+:root{color-scheme:light dark;--bg:light-dark(#f4f7f7,#0d1517);--card:light-dark(#fff,#142023);--ink:light-dark(#10292e,#e4eef0);--mute:light-dark(#5b7177,#93a8ad);--line:light-dark(#d9e3e4,#24363a);--teal:#0b5d6b;--sheet:light-dark(#1e7e45,#2f9e5a);--teal2:light-dark(#e3f0f1,#173a40);--ok:light-dark(#0b5d6b,#5ec8d6);--amber:light-dark(#b45309,#f59e0b);--amberbg:light-dark(#fff4e5,#3a2a10);--bad:light-dark(#b91c1c,#f87171)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans Thai",Tahoma,system-ui,sans-serif;overflow-x:clip}
@@ -30,6 +30,15 @@ textarea{width:100%;min-height:190px;font-size:15px;line-height:1.6;resize:verti
 input:focus-visible,textarea:focus-visible,button:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
 button{font:inherit;font-size:15px;min-height:44px;padding:8px 14px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
 button.pri{background:var(--teal);color:#fff;border-color:var(--teal);font-weight:600}
+button.pri:hover{background:#094c58}
+button.sec{background:var(--teal2);color:var(--ok);border-color:transparent;font-weight:600}
+button.sheet{background:var(--sheet);color:#fff;border-color:var(--sheet);font-weight:600}
+button.sheet:hover{filter:brightness(.92)}
+button.danger{color:var(--bad);border-color:color-mix(in srgb,var(--bad) 45%,transparent);background:var(--card)}
+button.danger:hover{background:color-mix(in srgb,var(--bad) 8%,var(--card))}
+button.done{background:var(--ok)!important;border-color:var(--ok)!important;color:var(--card)!important}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:12px;color:var(--mute);margin-top:8px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
 .seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
 .seg button{border:0;border-radius:0;min-height:42px}
 .seg button[aria-pressed=true]{background:var(--teal2);color:var(--ok);font-weight:600}
@@ -54,6 +63,9 @@ tr.err td{color:var(--bad)}
 .ctoday{width:100%;margin-top:8px;min-height:38px;color:var(--ok)}
 select{font:inherit;font-size:15px;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:6px 8px;min-height:40px}
 select:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+.tscroll{overflow-x:auto;margin-top:10px}.items{min-width:520px;margin-top:0}.items td:nth-child(2){min-width:200px}
+.meta{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}
+.ex,.lt{width:120px;flex:1 1 100px;min-height:40px;padding:6px 8px;font-size:15px}
 .uo{display:block;margin-top:6px;width:120px;min-height:40px;padding:6px 8px;font-size:15px}.uo[hidden]{display:none}
 .out{position:sticky;top:16px;align-self:start}
 .stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:14px}
@@ -69,6 +81,12 @@ select:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
 .edited{color:var(--amber);font-weight:600}
 .copyrow{display:flex;gap:10px;align-items:center;margin-top:12px;flex-wrap:wrap}
 #msg{font-size:14px;color:var(--ok)}
+.pt{display:flex;flex-wrap:wrap;gap:8px;align-items:end;margin-top:14px;padding-top:12px;border-top:1px dashed var(--line)}
+.pt label{display:flex;flex-direction:column;gap:2px;font-size:12px;color:var(--mute)}
+.pt input{width:96px;min-height:36px;padding:5px 8px;font-size:15px}
+.pt button{min-height:36px;padding:5px 12px;font-size:14px}
+#msg3{font-size:13px;color:var(--ok)}
+.qy{width:72px;min-height:36px;padding:4px 6px;font-size:15px;text-align:right}
 @media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}.out{position:static}}
 @media(max-width:600px){table{font-size:13px}}
 @media(prefers-reduced-motion:no-preference){#txt{transition:background .25s}#txt.flash{background:var(--teal2)}}
@@ -91,15 +109,24 @@ select:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
       <label class="f">มารับยา (รายการ)<input type="number" id="okn" min="0" step="1" inputmode="numeric" style="width:120px"></label>
       <label class="f">ไม่มารับยา (รายการ)<input type="number" id="non" min="0" step="1" inputmode="numeric" style="width:120px"></label>
     </div>
+    <div class="pt">
+      <label>HN<input id="hn" inputmode="numeric" autocomplete="off"></label>
+      <label>ราคายา ED<input id="ed" inputmode="decimal" autocomplete="off"></label>
+      <label>ราคายา NED<input id="ned" inputmode="decimal" autocomplete="off"></label>
+      <label>ราคาเวชภัณฑ์<input id="sup" inputmode="decimal" autocomplete="off"></label>
+      <button type="button" class="sheet" id="copyPt">คัดลอกคนไข้</button>
+      <span id="msg3" aria-live="polite"></span>
+    </div>
   </div>
 
   <div class="card">
     <h2>วางรายการยาที่ไม่มารับ</h2>
     <textarea id="paste" spellcheck="false" placeholder="วางรายการยาที่นี่ (ชื่อรายการ · จำนวน · ราคา)"></textarea>
-    <div class="row" style="margin-top:10px"><button id="clear">ล้าง</button><button class="pri" id="pasteBtn">แปลงเป็นข้อความ note ใน HOSxP</button><button id="copyItems" title="คัดลอกเฉพาะ ชื่อยา · จำนวน · ราคา ไปวางใน Sheet">คัดลอกรายการยา</button></div>
+    <div class="row" style="margin-top:10px"><button class="danger" id="clear">ล้าง</button><button class="sec" id="pasteBtn">แปลงเป็นข้อความ note ใน HOSxP</button><button class="sheet" id="copyItems" title="คัดลอกเฉพาะ ชื่อยา · จำนวน · ราคา ไปวางใน Sheet">คัดลอกรายการยา</button></div>
+    <div class="legend"><span><i style="background:var(--teal)"></i>คัดลอกไปวางใน HOSxP</span><span><i style="background:var(--sheet)"></i>คัดลอกไปวางใน Sheet</span><span><i style="background:var(--bad)"></i>ล้างข้อมูลคนไข้รายนี้</span></div>
     <p class="hint" id="msg2" aria-live="polite" style="color:var(--ok)"></p>
-    <p class="hint">จำนวนรายการ “มารับ/ไม่มารับ” ตั้งให้เท่ากับจำนวนรายการที่วางโดยอัตโนมัติ แก้ไขเองได้<br>หน่วยตั้งต้นเป็น “เม็ด” เปลี่ยนได้ที่คอลัมน์หน่วยของแต่ละรายการ<br>แต่ละบรรทัด = 1 รายการ เรียง ชื่อรายการ · จำนวน · ราคา (คั่นด้วย Tab จาก Excel หรือเว้นวรรคก็ได้) ถ้ามีหัวตารางหรือคอลัมน์รวมราคาติดมา เครื่องมือจะข้ามให้</p>
-    <table><thead><tr><th>#</th><th>ชื่อรายการ</th><th class="n">จำนวน</th><th class="n">ราคา</th><th class="n">รวม</th><th>หน่วย</th></tr></thead><tbody id="tb"></tbody></table>
+    <p class="hint">จำนวนรายการ “มารับ/ไม่มารับ” ตั้งให้เท่ากับจำนวนรายการที่วางโดยอัตโนมัติ แก้ไขเองได้<br>หน่วยตั้งต้นเป็น “เม็ด” เปลี่ยนได้ที่คอลัมน์หน่วย · ใส่ EXP และ Lot No. ได้ในแต่ละรายการ (ไปอยู่ในปุ่มคัดลอกรายการยา)<br>แต่ละบรรทัด = 1 รายการ เรียง ชื่อรายการ · จำนวน · ราคา (คั่นด้วย Tab จาก Excel หรือเว้นวรรคก็ได้) ถ้ามีหัวตารางหรือคอลัมน์รวมราคาติดมา เครื่องมือจะข้ามให้</p>
+    <div class="tscroll"><table class="items"><thead><tr><th>#</th><th>ชื่อรายการ</th><th class="n">จำนวน</th><th class="n">ราคา</th><th class="n">รวม</th><th>หน่วย</th></tr></thead><tbody id="tb"></tbody></table></div>
   </div>
 </section>
 
@@ -112,7 +139,7 @@ select:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
   </div>
   <div class="editbar"><span id="estat">แก้ไขข้อความในกรอบได้ก่อนคัดลอก</span><button type="button" id="regen" hidden>สร้างข้อความใหม่จากรายการยา</button></div>
   <textarea id="txt" spellcheck="false" aria-label="ข้อความ note สำหรับ HOSxP"></textarea>
-  <div class="copyrow"><button class="pri" id="copy">คัดลอกข้อความ</button><span id="msg" aria-live="polite"></span></div>
+  <div class="copyrow"><button class="pri" id="copy">คัดลอกข้อความ → HOSxP</button><span id="msg" aria-live="polite"></span></div>
 </aside>
 </main>
 <script>
@@ -155,17 +182,19 @@ const pick=d=>{sel=d;openCal(false);$('date').focus();render(false)};
 let auto='',edited=false;
 const fit=()=>{const t=$('txt');t.style.height='auto';t.style.height=Math.max(200,t.scrollHeight+4)+'px'};
 function setEdited(v){edited=v;$('regen').hidden=!v;$('estat').textContent=v?'แก้ไขเองแล้ว — ข้อความจะไม่เปลี่ยนตามรายการยา':'แก้ไขข้อความในกรอบได้ก่อนคัดลอก';$('estat').className=v?'edited':''}
+let qtyOv={};
 const UNITS=['เม็ด','แคปซูล','หลอด','ขวด','กล่อง','ซอง','ไวแอล','แอมพูล','ด้าม','กระปุก'];
 const units={}; /* name -> {sel, other} */
 const unitOf=n=>{const u=units[n];if(!u||!u.sel)return 'เม็ด';if(u.sel==='other')return (u.other||'').trim()||'หน่วย';return u.sel};
 let items=[];
 function render(full=true){
  if(full){
-  const p=parse($('paste').value);items=p.items;
+  const p=parse($('paste').value);items=p.items.map(r=>(qtyOv[r.name]!=null?{...r,qty:qtyOv[r.name]}:r));
   $('tb').innerHTML=items.map((r,i)=>{const u=units[r.name]||{sel:'เม็ด',other:''};
    const opts=UNITS.map(x=>`<option${u.sel===x?' selected':''}>${x}</option>`).join('')+`<option value="other"${u.sel==='other'?' selected':''}>อื่นๆ (ระบุเอง)</option>`;
-   return `<tr data-n="${esc(r.name)}"><td>${i+1}</td><td>${esc(r.name)}</td><td class="n">${fmt(r.qty)}</td><td class="n">${fmt(r.price)}</td><td class="n">${fmt(r.qty*r.price)}</td>
-   <td><select class="u" aria-label="หน่วยของ ${esc(r.name)}">${opts}</select><input class="uo" placeholder="พิมพ์หน่วย" value="${esc(u.other)}" ${u.sel==='other'?'':'hidden'}></td></tr>`}).join('')
+   return `<tr data-n="${esc(r.name)}"><td>${i+1}</td><td>${esc(r.name)}<div class="meta"><input class="ex" placeholder="EXP" value="${esc(u.exp||'')}" aria-label="EXP ของ ${esc(r.name)}"><input class="lt" placeholder="Lot No." value="${esc(u.lot||'')}" aria-label="Lot ของ ${esc(r.name)}"></div></td><td class="n"><input class="qy" data-i="${i}" inputmode="decimal" value="${r.qty}" aria-label="จำนวนของ ${esc(r.name)}"></td><td class="n">${fmt(r.price)}</td><td class="n tot">${fmt(r.qty*r.price)}</td>
+   <td><select class="u" aria-label="หน่วยของ ${esc(r.name)}">${opts}</select><input class="uo" placeholder="พิมพ์หน่วย" value="${esc(u.other)}" ${u.sel==='other'?'':'hidden'}></td>
+</tr>`}).join('')
    +p.bad.map(b=>`<tr class="err"><td>!</td><td colspan="5">อ่านบรรทัดนี้ไม่ได้: ${esc(b)}</td></tr>`).join('');
  }
  if(!touchOk)$('okn').value=items.length;
@@ -188,7 +217,8 @@ function render(full=true){
 }
 $('tb').addEventListener('change',e=>{if(!e.target.classList.contains('u'))return;const tr=e.target.closest('tr'),n=tr.dataset.n,o=tr.querySelector('.uo');
  units[n]=units[n]||{sel:'เม็ด',other:''};units[n].sel=e.target.value;o.hidden=e.target.value!=='other';if(!o.hidden)o.focus();render(false)});
-$('tb').addEventListener('input',e=>{if(!e.target.classList.contains('uo'))return;const n=e.target.closest('tr').dataset.n;units[n].other=e.target.value;render(false)});
+$('tb').addEventListener('input',e=>{const c=e.target.classList,k=c.contains('uo')?'other':c.contains('ex')?'exp':c.contains('lt')?'lot':null;if(!k)return;
+ const n=e.target.closest('tr').dataset.n;units[n]=units[n]||{sel:'เม็ด',other:''};units[n][k]=e.target.value;if(k==='other')render(false)});
 const seg=(a,b,get,set,va,vb)=>{const up=v=>{set(v);$(a).setAttribute('aria-pressed',v===va);$(b).setAttribute('aria-pressed',v===vb);render()};$(a).onclick=()=>up(va);$(b).onclick=()=>up(vb);up(get())};
 $('paste').addEventListener('input',()=>render(true));
 $('date').onclick=()=>openCal($('cal').hidden);
@@ -200,7 +230,7 @@ document.addEventListener('click',e=>{if(!$('cal').hidden&&!e.target.closest('.d
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('cal').hidden){openCal(false);$('date').focus()}});
 $('okn').addEventListener('input',()=>{touchOk=true;render(false)});
 $('non').addEventListener('input',()=>{touchNo=true;render(false)});
-$('clear').onclick=()=>{$('paste').value='';touchOk=touchNo=false;setEdited(false);$('msg').textContent='';render();$('paste').focus()};
+$('clear').onclick=()=>{$('paste').value='';qtyOv={};['hn','ed','ned','sup'].forEach(id=>$(id).value='');$('msg3').textContent='';$('msg2').textContent='';touchOk=touchNo=false;setEdited(false);$('msg').textContent='';render();$('paste').focus()};
 async function copyText(text){
  try{await navigator.clipboard.writeText(text);return true}catch(e){}
  const ta=document.createElement('textarea');ta.value=text;ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.select();
@@ -210,21 +240,33 @@ async function copyRich(plain,html){
  let ok=false;const h=e=>{e.clipboardData.setData('text/plain',plain);e.clipboardData.setData('text/html',html);e.preventDefault()};
  document.addEventListener('copy',h);try{ok=document.execCommand('copy')}catch(e){}document.removeEventListener('copy',h);
  if(ok)return true;try{await navigator.clipboard.writeText(plain);return true}catch(e){return false}}
+$('tb').addEventListener('input',e=>{if(!e.target.classList.contains('qy'))return;const i=+e.target.dataset.i,r=items[i];if(!r)return;
+ const v=String(e.target.value).trim()===''?0:num(e.target.value);if(isNaN(v))return;r.qty=v;qtyOv[r.name]=v;
+ e.target.closest('tr').querySelector('.tot').textContent=fmt(v*r.price);render(false)});
+$('copyPt').onclick=async()=>{
+ const d=p2(sel.getDate())+'/'+p2(sel.getMonth()+1)+'/'+sel.getFullYear();
+ const clean=v=>String(v).replace(/,/g,'').trim();
+ const row=[d,'',$('hn').value.trim(),'','',clean($('ed').value),clean($('ned').value),clean($('sup').value)];
+ const F="font-family:Arial,sans-serif;font-size:11pt",T="mso-number-format:'\\@';";
+ const html=`<table style="border-collapse:collapse;${F}"><tr>${row.map((v,i)=>`<td style="${F};${i<3?T:''}">${esc(v)}</td>`).join('')}</tr></table>`;
+ const ok=await copyRich(row.join('\t'),html);flashBtn('copyPt',ok);$('msg3').textContent=ok?'':'คัดลอกไม่สำเร็จ'};
 $('copyItems').onclick=async()=>{
  if(!items.length){$('msg2').textContent='ยังไม่มีรายการยาให้คัดลอก';return}
- const g=2;
- const tsv=items.map(r=>[r.name,...Array(g).fill(''),r.qty,r.price].join('\t')).join('\n');
+ const meta=r=>{const u=units[r.name]||{};return [(u.exp||'').trim(),(u.lot||'').trim()]};
+ const tsv=items.map(r=>[r.name,...meta(r),r.qty,r.price].join('\t')).join('\n');
  const F="font-family:Arial,sans-serif;font-size:11pt";
- const html=`<table style="border-collapse:collapse;${F}">${items.map(r=>`<tr><td style="${F}">${esc(r.name)}</td>${'<td></td>'.repeat(g)}<td style="${F}">${r.qty}</td><td style="${F}">${r.price}</td></tr>`).join('')}</table>`;
- $('msg2').textContent=(await copyRich(tsv,html))?`คัดลอก ${items.length} รายการแล้ว ✓`:'คัดลอกไม่สำเร็จ ลองอีกครั้ง'};
-$('pasteBtn').onclick=async()=>{try{const c=await navigator.clipboard.readText();if(c.trim()){$('paste').value=c;touchOk=touchNo=false}}catch(e){}render();$('txt').classList.add('flash');setTimeout(()=>$('txt').classList.remove('flash'),400)};
+ const html=`<table style="border-collapse:collapse;${F}">${items.map(r=>`<tr><td style="${F}">${esc(r.name)}</td>${meta(r).map(v=>`<td style="${F}">${esc(v)}</td>`).join('')}<td style="${F}">${r.qty}</td><td style="${F}">${r.price}</td></tr>`).join('')}</table>`;
+ const okI=await copyRich(tsv,html);flashBtn('copyItems',okI);
+ $('msg2').textContent=okI?`คัดลอก ${items.length} รายการแล้ว ✓`:'คัดลอกไม่สำเร็จ ลองอีกครั้ง'};
+$('pasteBtn').onclick=async()=>{try{const c=await navigator.clipboard.readText();if(c.trim()){$('paste').value=c;qtyOv={};touchOk=touchNo=false}}catch(e){}render();$('txt').classList.add('flash');setTimeout(()=>$('txt').classList.remove('flash'),400)};
 $('txt').addEventListener('input',()=>{fit();setEdited($('txt').value!==auto)});
 $('regen').onclick=()=>{setEdited(false);$('txt').value=auto;fit()};
 window.addEventListener('resize',fit);
+const flashBtn=(id,ok)=>{if(!ok)return;const b=$(id),t=b.textContent;if(b.dataset.busy)return;b.dataset.busy=1;b.classList.add('done');b.textContent='คัดลอกแล้ว ✓';setTimeout(()=>{b.textContent=t;b.classList.remove('done');delete b.dataset.busy},1200)};
 $('copy').onclick=async()=>{const s=$('txt').value;
  const html=`<div style="font-family:'Cordia New',CordiaUPC,sans-serif;font-size:12pt">${s.split('\n').map(l=>esc(l)||'&nbsp;').join('<br>')}</div>`;
- const done=()=>{$('msg').textContent='คัดลอกแล้ว ✓'};
- const ok=await copyRich(s,html);
+ const done=()=>{$('msg').textContent=''};
+ const ok=await copyRich(s,html);flashBtn('copy',ok);
  if(ok)done();else{$('txt').select();$('msg').textContent='เลือกข้อความไว้แล้ว กด Ctrl+C'}
  $('txt').classList.add('flash');setTimeout(()=>$('txt').classList.remove('flash'),400)};
 seg('be','ce',()=>era,v=>era=v,'be','ce');
