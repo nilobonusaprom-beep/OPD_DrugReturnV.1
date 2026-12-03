@@ -122,6 +122,7 @@ select:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
   <div class="card">
     <h2>วางรายการยาที่ไม่มารับ</h2>
     <textarea id="paste" spellcheck="false" placeholder="วางรายการยาที่นี่ (ชื่อรายการ · จำนวน · ราคา)"></textarea>
+    <p class="hint" id="pmsg" aria-live="polite" style="color:var(--bad);margin:6px 0 0"></p>
     <div class="row" style="margin-top:10px"><button class="danger" id="clear">ล้าง</button><button class="sec" id="pasteBtn">แปลงเป็นข้อความ note ใน HOSxP</button><button class="sheet" id="copyItems" title="คัดลอกเฉพาะ ชื่อยา · จำนวน · ราคา ไปวางใน Sheet">คัดลอกรายการยา</button></div>
     <div class="legend"><span><i style="background:var(--teal)"></i>คัดลอกไปวางใน HOSxP</span><span><i style="background:var(--sheet)"></i>คัดลอกไปวางใน Sheet</span><span><i style="background:var(--bad)"></i>ล้างข้อมูลคนไข้รายนี้</span></div>
     <p class="hint" id="msg2" aria-live="polite" style="color:var(--ok)"></p>
@@ -220,7 +221,31 @@ $('tb').addEventListener('change',e=>{if(!e.target.classList.contains('u'))retur
 $('tb').addEventListener('input',e=>{const c=e.target.classList,k=c.contains('uo')?'other':c.contains('ex')?'exp':c.contains('lt')?'lot':null;if(!k)return;
  const n=e.target.closest('tr').dataset.n;units[n]=units[n]||{sel:'เม็ด',other:''};units[n][k]=e.target.value;if(k==='other')render(false)});
 const seg=(a,b,get,set,va,vb)=>{const up=v=>{set(v);$(a).setAttribute('aria-pressed',v===va);$(b).setAttribute('aria-pressed',v===vb);render()};$(a).onclick=()=>up(va);$(b).onclick=()=>up(vb);up(get())};
-$('paste').addEventListener('input',()=>render(true));
+/* turn clipboard table formats into tab-separated lines */
+function htmlToTsv(html){
+ try{const d=new DOMParser().parseFromString(html,'text/html');const rows=[...d.querySelectorAll('tr')];
+  const clean=x=>x.textContent.replace(/\s+/g,' ').trim();
+  if(rows.length)return rows.map(r=>[...r.querySelectorAll('td,th')].map(clean).join('\t')).filter(l=>l.replace(/\t/g,'').trim()).join('\n');
+  return (d.body.innerText||d.body.textContent||'').trim()}catch(e){return ''}}
+function rtfToTsv(rtf){
+ if(!/\\row/.test(rtf))return '';
+ const dec=t=>t.replace(/\\u(-?\d+)\??/g,(m,n)=>String.fromCharCode(n<0?+n+65536:+n)).replace(/\\'([0-9a-f]{2})/gi,(m,h)=>{const c=parseInt(h,16);return c>=0xa1&&c<=0xfb?String.fromCharCode(c+0x0d60):String.fromCharCode(c)})
+   .replace(/\{\\\*[^{}]*\}/g,'').replace(/\\[a-z]+-?\d* ?/gi,'').replace(/[{}]/g,'').replace(/\s+/g,' ').trim();
+ return rtf.split(/\\row\b/).map(r=>r.split(/\\cell\b/).slice(0,-1).map(dec).join('\t')).filter(l=>l.replace(/\t/g,'').trim()).join('\n')}
+function fromClip(plain,html,rtf){
+ const hasTabs=/\t/.test(plain||'');
+ if(plain&&plain.trim()&&(hasTabs||!(html&&/<tr/i.test(html))))return plain;
+ return (html&&htmlToTsv(html))||(rtf&&rtfToTsv(rtf))||plain||''}
+$('paste').addEventListener('paste',e=>{
+ const cd=e.clipboardData;if(!cd)return;
+ const plain=cd.getData('text/plain'),html=cd.getData('text/html');let rtf='';try{rtf=cd.getData('text/rtf')}catch(x){}
+ const out=fromClip(plain,html,rtf);
+ if(out===plain&&plain)return; /* normal paste */
+ e.preventDefault();
+ if(!out.trim()){$('pmsg').textContent='ข้อมูลที่คัดลอกมาเป็นแบบ '+([...cd.types].join(', ')||'ไม่ทราบชนิด')+' ซึ่งยังอ่านไม่ได้';return}
+ const t=e.target,a=t.selectionStart,b=t.selectionEnd;t.value=t.value.slice(0,a)+out+t.value.slice(b);t.selectionStart=t.selectionEnd=a+out.length;
+ $('pmsg').textContent='';qtyOv={};touchOk=touchNo=false;render(true)});
+$('paste').addEventListener('input',()=>{$('pmsg').textContent='';render(true)});
 $('date').onclick=()=>openCal($('cal').hidden);
 $('pm').onclick=()=>{view.setMonth(view.getMonth()-1);drawCal()};
 $('nm').onclick=()=>{view.setMonth(view.getMonth()+1);drawCal()};
@@ -258,7 +283,15 @@ $('copyItems').onclick=async()=>{
  const html=`<table style="border-collapse:collapse;${F}">${items.map(r=>`<tr><td style="${F}">${esc(r.name)}</td>${meta(r).map(v=>`<td style="${F}">${esc(v)}</td>`).join('')}<td style="${F}">${r.qty}</td><td style="${F}">${r.price}</td></tr>`).join('')}</table>`;
  const okI=await copyRich(tsv,html);flashBtn('copyItems',okI);
  $('msg2').textContent=okI?`คัดลอก ${items.length} รายการแล้ว ✓`:'คัดลอกไม่สำเร็จ ลองอีกครั้ง'};
-$('pasteBtn').onclick=async()=>{try{const c=await navigator.clipboard.readText();if(c.trim()){$('paste').value=c;qtyOv={};touchOk=touchNo=false}}catch(e){}render();$('txt').classList.add('flash');setTimeout(()=>$('txt').classList.remove('flash'),400)};
+$('pasteBtn').onclick=async()=>{
+ let txt='',types=[];
+ try{if(navigator.clipboard.read){for(const it of await navigator.clipboard.read()){types.push(...it.types);
+   const get=async t=>it.types.includes(t)?await (await it.getType(t)).text():'';
+   txt=fromClip(await get('text/plain'),await get('text/html'),'');if(txt)break}}}catch(e){}
+ if(!txt){try{txt=await navigator.clipboard.readText()}catch(e){}}
+ if(txt&&txt.trim()){$('paste').value=txt;qtyOv={};touchOk=touchNo=false;$('pmsg').textContent=''}
+ else if(types.length)$('pmsg').textContent='ข้อมูลที่คัดลอกมาเป็นแบบ '+types.join(', ')+' ซึ่งยังอ่านไม่ได้';
+ render();$('txt').classList.add('flash');setTimeout(()=>$('txt').classList.remove('flash'),400)};
 $('txt').addEventListener('input',()=>{fit();setEdited($('txt').value!==auto)});
 $('regen').onclick=()=>{setEdited(false);$('txt').value=auto;fit()};
 window.addEventListener('resize',fit);
