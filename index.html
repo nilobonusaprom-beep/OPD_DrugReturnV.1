@@ -65,6 +65,7 @@ select{font:inherit;font-size:15px;color:var(--ink);background:var(--card);borde
 select:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
 .tscroll{overflow-x:auto;margin-top:10px}.items{min-width:520px;margin-top:0}.items td:nth-child(2){min-width:200px}
 .meta{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}
+select.u.auto{border-color:var(--amber);border-style:dashed}
 .ex,.lt{width:120px;flex:1 1 100px;min-height:40px;padding:6px 8px;font-size:15px}
 .uo{display:block;margin-top:6px;width:120px;min-height:40px;padding:6px 8px;font-size:15px}.uo[hidden]{display:none}
 .out{position:sticky;top:16px;align-self:start}
@@ -126,7 +127,7 @@ select:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
     <div class="row" style="margin-top:10px"><button class="danger" id="clear">ล้าง</button><button class="sec" id="pasteBtn">แปลงเป็นข้อความ note ใน HOSxP</button><button class="sheet" id="copyItems" title="คัดลอกเฉพาะ ชื่อยา · จำนวน · ราคา ไปวางใน Sheet">คัดลอกรายการยา</button></div>
     <div class="legend"><span><i style="background:var(--teal)"></i>คัดลอกไปวางใน HOSxP</span><span><i style="background:var(--sheet)"></i>คัดลอกไปวางใน Sheet</span><span><i style="background:var(--bad)"></i>ล้างข้อมูลคนไข้รายนี้</span></div>
     <p class="hint" id="msg2" aria-live="polite" style="color:var(--ok)"></p>
-    <p class="hint">จำนวนรายการ “มารับ/ไม่มารับ” ตั้งให้เท่ากับจำนวนรายการที่วางโดยอัตโนมัติ แก้ไขเองได้<br>หน่วยตั้งต้นเป็น “เม็ด” เปลี่ยนได้ที่คอลัมน์หน่วย · ใส่ EXP และ Lot No. ได้ในแต่ละรายการ (ไปอยู่ในปุ่มคัดลอกรายการยา)<br>แต่ละบรรทัด = 1 รายการ เรียง ชื่อรายการ · จำนวน · ราคา (คั่นด้วย Tab จาก Excel หรือเว้นวรรคก็ได้) ถ้ามีหัวตารางหรือคอลัมน์รวมราคาติดมา เครื่องมือจะข้ามให้</p>
+    <p class="hint">จำนวนรายการ “มารับ/ไม่มารับ” ตั้งให้เท่ากับจำนวนรายการที่วางโดยอัตโนมัติ แก้ไขเองได้<br>หน่วยตั้งให้อัตโนมัติจากชื่อยา (เช่น SYR → ขวด, CREAM → หลอด) ตรวจและเปลี่ยนได้ที่คอลัมน์หน่วย · ใส่ EXP และ Lot No. ได้ในแต่ละรายการ (ไปอยู่ในปุ่มคัดลอกรายการยา)<br>แต่ละบรรทัด = 1 รายการ เรียง ชื่อรายการ · จำนวน · ราคา (คั่นด้วย Tab จาก Excel หรือเว้นวรรคก็ได้) ถ้ามีหัวตารางหรือคอลัมน์รวมราคาติดมา เครื่องมือจะข้ามให้</p>
     <div class="tscroll"><table class="items"><thead><tr><th>#</th><th>ชื่อรายการ</th><th class="n">จำนวน</th><th class="n">ราคา</th><th class="n">รวม</th><th>หน่วย</th></tr></thead><tbody id="tb"></tbody></table></div>
   </div>
 </section>
@@ -184,17 +185,34 @@ let auto='',edited=false;
 const fit=()=>{const t=$('txt');t.style.height='auto';t.style.height=Math.max(200,t.scrollHeight+4)+'px'};
 function setEdited(v){edited=v;$('regen').hidden=!v;$('estat').textContent=v?'แก้ไขเองแล้ว — ข้อความจะไม่เปลี่ยนตามรายการยา':'แก้ไขข้อความในกรอบได้ก่อนคัดลอก';$('estat').className=v?'edited':''}
 let qtyOv={};
-const UNITS=['เม็ด','แคปซูล','หลอด','ขวด','กล่อง','ซอง','ไวแอล','แอมพูล','ด้าม','กระปุก'];
+const UNITS=['เม็ด','แคปซูล','หลอด','ขวด','กล่อง','ซอง','ไวแอล','แอมพูล','ด้าม','กระปุก','แผ่น'];
+/* guess the unit from dosage-form words in the drug name; first match wins */
+const UNIT_RULES=[
+ [/\b(FLEX ?PEN|KWIK ?PEN|SOLO ?STAR|FLEXTOUCH|PEN)\b/,'ด้าม'],
+ [/\b(PENFILL|CARTRIDGE|CART)\b/,'หลอด'],
+ [/\b(AMP|AMPS|AMPOULE|AMPULE)\b|แอมพูล/,'แอมพูล'],
+ [/\b(INHALER|EVOHALER|ACCUHALER|TURBUHALER|HFA|MDI)\b/,'หลอด'],
+ [/\b(PATCH|PATCHES|PLASTER)\b|แผ่นแปะ/,'แผ่น'],
+ [/\b(SACHET|SAC|SACH|GRANULES?|ORS|POWDER|PWD)\b|ผงละลาย/,'ซอง'],
+ [/\b(JAR)\b|กระปุก/,'กระปุก'],
+ [/\b(BOX)\b/,'กล่อง'],
+ [/\b(CREAM|CRM|OINT|OINTMENT|GEL|JELLY|PASTE)\b|ครีม|ขี้ผึ้ง|เจล/,'หลอด'],
+ [/\b(SYR|SYRUP|SUSP|SUSPENSION|ELIXIR|ELX|MIXT|MIXTURE|SOLN?|SOLUTION|DROPS?|GTT|LOTION|SHAMPOO|SPRAY|MOUTHWASH|GARGLE|ENEMA|BOT|BOTTLE|LIQ|LIQUID|EMULSION)\b|ยาน้ำ|ยาหยอด|สเปรย์|โลชั่น/,'ขวด'],
+ [/\b(INJ|INJECTION|VIAL|VIALS|IV|IM)\b|ยาฉีด/,'ไวแอล'],
+ [/\b(TAB|TABS|TABLET|TABLETS|CAP|CAPS|CAPSULE|CAPSULES|SUPP|SUPPOSITORY|LOZ|LOZENGE|FC|SR|ER|XR|EC)\b/,'เม็ด'],
+ [/\d\s*ML\b/,'ขวด'],
+];
+const guessUnit=n=>{const N=' '+String(n).toUpperCase().replace(/[.,()\/+-]/g,' ')+' ';for(const [re,u] of UNIT_RULES)if(re.test(N))return u;return 'เม็ด'};
 const units={}; /* name -> {sel, other} */
 const unitOf=n=>{const u=units[n];if(!u||!u.sel)return 'เม็ด';if(u.sel==='other')return (u.other||'').trim()||'หน่วย';return u.sel};
 let items=[];
 function render(full=true){
  if(full){
-  const p=parse($('paste').value);items=p.items.map(r=>(qtyOv[r.name]!=null?{...r,qty:qtyOv[r.name]}:r));
+  const p=parse($('paste').value);p.items.forEach(r=>{if(!units[r.name])units[r.name]={sel:guessUnit(r.name),other:'',auto:true}});items=p.items.map(r=>(qtyOv[r.name]!=null?{...r,qty:qtyOv[r.name]}:r));
   $('tb').innerHTML=items.map((r,i)=>{const u=units[r.name]||{sel:'เม็ด',other:''};
    const opts=UNITS.map(x=>`<option${u.sel===x?' selected':''}>${x}</option>`).join('')+`<option value="other"${u.sel==='other'?' selected':''}>อื่นๆ (ระบุเอง)</option>`;
    return `<tr data-n="${esc(r.name)}"><td>${i+1}</td><td>${esc(r.name)}<div class="meta"><input class="ex" placeholder="EXP" value="${esc(u.exp||'')}" aria-label="EXP ของ ${esc(r.name)}"><input class="lt" placeholder="Lot No." value="${esc(u.lot||'')}" aria-label="Lot ของ ${esc(r.name)}"></div></td><td class="n"><input class="qy" data-i="${i}" inputmode="decimal" value="${r.qty}" aria-label="จำนวนของ ${esc(r.name)}"></td><td class="n">${fmt(r.price)}</td><td class="n tot">${fmt(r.qty*r.price)}</td>
-   <td><select class="u" aria-label="หน่วยของ ${esc(r.name)}">${opts}</select><input class="uo" placeholder="พิมพ์หน่วย" value="${esc(u.other)}" ${u.sel==='other'?'':'hidden'}></td>
+   <td><select class="u${u.auto&&u.sel!=='เม็ด'?' auto':''}" aria-label="หน่วยของ ${esc(r.name)}">${opts}</select><input class="uo" placeholder="พิมพ์หน่วย" value="${esc(u.other)}" ${u.sel==='other'?'':'hidden'}></td>
 </tr>`}).join('')
    +p.bad.map(b=>`<tr class="err"><td>!</td><td colspan="5">อ่านบรรทัดนี้ไม่ได้: ${esc(b)}</td></tr>`).join('');
  }
@@ -217,7 +235,7 @@ function render(full=true){
  try{localStorage.setItem('hisPaste',JSON.stringify({era}))}catch(e){}
 }
 $('tb').addEventListener('change',e=>{if(!e.target.classList.contains('u'))return;const tr=e.target.closest('tr'),n=tr.dataset.n,o=tr.querySelector('.uo');
- units[n]=units[n]||{sel:'เม็ด',other:''};units[n].sel=e.target.value;o.hidden=e.target.value!=='other';if(!o.hidden)o.focus();render(false)});
+ units[n]=units[n]||{sel:'เม็ด',other:''};units[n].sel=e.target.value;units[n].auto=false;e.target.classList.remove('auto');o.hidden=e.target.value!=='other';if(!o.hidden)o.focus();render(false)});
 $('tb').addEventListener('input',e=>{const c=e.target.classList,k=c.contains('uo')?'other':c.contains('ex')?'exp':c.contains('lt')?'lot':null;if(!k)return;
  const n=e.target.closest('tr').dataset.n;units[n]=units[n]||{sel:'เม็ด',other:''};units[n][k]=e.target.value;if(k==='other')render(false)});
 const seg=(a,b,get,set,va,vb)=>{const up=v=>{set(v);$(a).setAttribute('aria-pressed',v===va);$(b).setAttribute('aria-pressed',v===vb);render()};$(a).onclick=()=>up(va);$(b).onclick=()=>up(vb);up(get())};
