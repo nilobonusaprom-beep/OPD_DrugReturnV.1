@@ -62,7 +62,11 @@ select:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
 .stat b{display:block;font-size:clamp(22px,3vw,30px);line-height:1.1;font-variant-numeric:tabular-nums}
 .stat.no b{color:var(--amber)}
 .stat span{font-size:13px;color:var(--mute)}
-#txt{white-space:pre-wrap;font-size:17px;line-height:1.7;background:var(--bg);border:1px dashed var(--line);border-radius:10px;padding:16px;min-height:160px;overflow-wrap:anywhere}
+#txt{display:block;width:100%;font:inherit;font-size:17px;line-height:1.7;color:var(--ink);background:var(--bg);border:1px dashed var(--line);border-radius:10px;padding:16px;min-height:200px;resize:vertical;overflow:hidden}
+#txt:focus{border-style:solid;border-color:var(--teal)}
+.editbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin:-4px 0 8px;font-size:13px;color:var(--mute)}
+.editbar button{min-height:36px;padding:4px 12px;font-size:14px}
+.edited{color:var(--amber);font-weight:600}
 .copyrow{display:flex;gap:10px;align-items:center;margin-top:12px;flex-wrap:wrap}
 #msg{font-size:14px;color:var(--ok)}
 @media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}.out{position:static}}
@@ -106,7 +110,8 @@ select:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
     <div class="stat no"><b id="sNo">0</b><span>ไม่มารับ (รายการ)</span></div>
     <div class="stat no"><b id="sVal">0</b><span>มูลค่ายารวม (บาท)</span></div>
   </div>
-  <div id="txt"></div>
+  <div class="editbar"><span id="estat">แก้ไขข้อความในกรอบได้ก่อนคัดลอก</span><button type="button" id="regen" hidden>สร้างข้อความใหม่จากรายการยา</button></div>
+  <textarea id="txt" spellcheck="false" aria-label="ข้อความ note สำหรับ HOSxP"></textarea>
   <div class="copyrow"><button class="pri" id="copy">คัดลอกข้อความ</button><span id="msg" aria-live="polite"></span></div>
 </aside>
 </main>
@@ -147,7 +152,10 @@ function drawCal(){
 }
 const openCal=o=>{$('cal').hidden=!o;$('date').setAttribute('aria-expanded',o);if(o){view=new Date(sel.getFullYear(),sel.getMonth(),1);drawCal();const b=$('cg').querySelector('.sel');b&&b.focus()}};
 const pick=d=>{sel=d;openCal(false);$('date').focus();render(false)};
-const UNITS=['เม็ด','แคปซูล','หลอด','ขวด','กล่อง','ซอง','ไวแอล','แอมพูล','ด้าม'];
+let auto='',edited=false;
+const fit=()=>{const t=$('txt');t.style.height='auto';t.style.height=Math.max(200,t.scrollHeight+4)+'px'};
+function setEdited(v){edited=v;$('regen').hidden=!v;$('estat').textContent=v?'แก้ไขเองแล้ว — ข้อความจะไม่เปลี่ยนตามรายการยา':'แก้ไขข้อความในกรอบได้ก่อนคัดลอก';$('estat').className=v?'edited':''}
+const UNITS=['เม็ด','แคปซูล','หลอด','ขวด','กล่อง','ซอง','ไวแอล','แอมพูล','ด้าม','กระปุก'];
 const units={}; /* name -> {sel, other} */
 const unitOf=n=>{const u=units[n];if(!u||!u.sel)return 'เม็ด';if(u.sel==='other')return (u.other||'').trim()||'หน่วย';return u.sel};
 let items=[];
@@ -175,7 +183,7 @@ function render(full=true){
   s+=`${sep}มูลค่ายารวม ${fmt(total)} บาท`;
  }
  if(!items.length&&!ok&&!no)s='— วางรายการยาทางซ้ายเพื่อสร้างข้อความ —';
- $('txt').textContent=s;
+ auto=s;if(!edited){$('txt').value=s;fit()}
  try{localStorage.setItem('hisPaste',JSON.stringify({era}))}catch(e){}
 }
 $('tb').addEventListener('change',e=>{if(!e.target.classList.contains('u'))return;const tr=e.target.closest('tr'),n=tr.dataset.n,o=tr.querySelector('.uo');
@@ -192,7 +200,7 @@ document.addEventListener('click',e=>{if(!$('cal').hidden&&!e.target.closest('.d
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('cal').hidden){openCal(false);$('date').focus()}});
 $('okn').addEventListener('input',()=>{touchOk=true;render(false)});
 $('non').addEventListener('input',()=>{touchNo=true;render(false)});
-$('clear').onclick=()=>{$('paste').value='';touchOk=touchNo=false;$('msg').textContent='';render();$('paste').focus()};
+$('clear').onclick=()=>{$('paste').value='';touchOk=touchNo=false;setEdited(false);$('msg').textContent='';render();$('paste').focus()};
 async function copyText(text){
  try{await navigator.clipboard.writeText(text);return true}catch(e){}
  const ta=document.createElement('textarea');ta.value=text;ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.select();
@@ -210,11 +218,14 @@ $('copyItems').onclick=async()=>{
  const html=`<table style="border-collapse:collapse;${F}">${items.map(r=>`<tr><td style="${F}">${esc(r.name)}</td>${'<td></td>'.repeat(g)}<td style="${F}">${r.qty}</td><td style="${F}">${r.price}</td></tr>`).join('')}</table>`;
  $('msg2').textContent=(await copyRich(tsv,html))?`คัดลอก ${items.length} รายการแล้ว ✓`:'คัดลอกไม่สำเร็จ ลองอีกครั้ง'};
 $('pasteBtn').onclick=async()=>{try{const c=await navigator.clipboard.readText();if(c.trim()){$('paste').value=c;touchOk=touchNo=false}}catch(e){}render();$('txt').classList.add('flash');setTimeout(()=>$('txt').classList.remove('flash'),400)};
-$('copy').onclick=async()=>{const s=$('txt').textContent;
+$('txt').addEventListener('input',()=>{fit();setEdited($('txt').value!==auto)});
+$('regen').onclick=()=>{setEdited(false);$('txt').value=auto;fit()};
+window.addEventListener('resize',fit);
+$('copy').onclick=async()=>{const s=$('txt').value;
  const html=`<div style="font-family:'Cordia New',CordiaUPC,sans-serif;font-size:12pt">${s.split('\n').map(l=>esc(l)||'&nbsp;').join('<br>')}</div>`;
  const done=()=>{$('msg').textContent='คัดลอกแล้ว ✓'};
  const ok=await copyRich(s,html);
- if(ok)done();else{const r=document.createRange();r.selectNodeContents($('txt'));const g=getSelection();g.removeAllRanges();g.addRange(r);$('msg').textContent='เลือกข้อความไว้แล้ว กด Ctrl+C'}
+ if(ok)done();else{$('txt').select();$('msg').textContent='เลือกข้อความไว้แล้ว กด Ctrl+C'}
  $('txt').classList.add('flash');setTimeout(()=>$('txt').classList.remove('flash'),400)};
 seg('be','ce',()=>era,v=>era=v,'be','ce');
 }
