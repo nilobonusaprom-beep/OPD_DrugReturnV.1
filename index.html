@@ -296,9 +296,19 @@ $('copyPt').onclick=async()=>{
 $('copyItems').onclick=async()=>{
  if(!items.length){$('msg2').textContent='ยังไม่มีรายการยาให้คัดลอก';return}
  const meta=r=>{const u=units[r.name]||{};return [(u.exp||'').trim(),(u.lot||'').trim()]};
- const tsv=items.map(r=>[r.name,...meta(r),r.qty,r.price].join('\t')).join('\n');
+ const r2=n=>Math.round(n*100)/100;
+ const n=items.length,k=n-1;
+ /* row-independent formulas: work wherever the rows are pasted */
+ const fRow='=INDIRECT("RC[-2]",FALSE)*INDIRECT("RC[-1]",FALSE)';
+ const fSum=`=SUM(INDIRECT("R[-${k}]C[-1]:RC[-1]",FALSE))`;
+ const gRow='=R[0]C[-2]*R[0]C[-1]', gSum=`=SUM(R[-${k}]C[-1]:R[0]C[-1])`; /* Google Sheets native R1C1 */
+ const grand=r2(items.reduce((a,r)=>a+r.qty*r.price,0));
+ const tsv=items.map((r,i)=>[r.name,...meta(r),r.qty,r.price,fRow,...(i===k?[fSum]:[])].join('\t')).join('\n');
  const F="font-family:Arial,sans-serif;font-size:11pt";
- const html=`<table style="border-collapse:collapse;${F}">${items.map(r=>`<tr><td style="${F}">${esc(r.name)}</td>${meta(r).map(v=>`<td style="${F}">${esc(v)}</td>`).join('')}<td style="${F}">${r.qty}</td><td style="${F}">${r.price}</td></tr>`).join('')}</table>`;
+ const td=v=>`<td style="${F}">${esc(v)}</td>`;
+ const num=v=>`<td style="${F}" data-sheets-value='{"1":3,"3":${v}}'>${v}</td>`;
+ const fx=(xl,gs,val,extra='')=>`<td style="${F};${extra}" data-sheets-value='{"1":3,"3":${val}}' data-sheets-formula="${esc(gs)}">${esc(xl)}</td>`;
+ const html=`<google-sheets-html-origin><table style="border-collapse:collapse;${F}">${items.map((r,i)=>`<tr>${td(r.name)}${meta(r).map(td).join('')}${num(r.qty)}${num(r.price)}${fx(fRow,gRow,r2(r.qty*r.price))}${i===k?fx(fSum,gSum,grand,'background-color:#ffff00'):''}</tr>`).join('')}</table></google-sheets-html-origin>`;
  const okI=await copyRich(tsv,html);flashBtn('copyItems',okI);
  $('msg2').textContent=okI?`คัดลอก ${items.length} รายการแล้ว ✓`:'คัดลอกไม่สำเร็จ ลองอีกครั้ง'};
 $('pasteBtn').onclick=async()=>{
