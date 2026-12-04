@@ -19,7 +19,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex San
 header{background:var(--teal);color:#fff;padding:18px max(4vw,16px)}
 header h1{margin:0;font-size:clamp(22px,3vw,32px);line-height:1.15}
 header p{margin:4px 0 0;opacity:.85;font-size:15px}
-main{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:20px;padding:20px max(4vw,16px) 40px;max-width:1300px;margin:0 auto}
+main{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:20px;padding:20px max(4vw,16px) 40px;max-width:1300px;margin:0 auto}
 .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px}
 .card+.card{margin-top:16px}
 h2{font-size:17px;margin:0 0 10px;font-weight:600}
@@ -34,10 +34,22 @@ button.pri:hover{background:#094c58}
 button.sec{background:var(--teal2);color:var(--ok);border-color:transparent;font-weight:600}
 button.sheet{background:var(--sheet);color:#fff;border-color:var(--sheet);font-weight:600}
 button.sheet:hover{filter:brightness(.92)}
+.btns{display:flex;flex-wrap:wrap;gap:12px;margin-top:14px;align-items:center;justify-content:space-between}
+.bgrp{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.btns button{flex:0 0 auto;min-height:46px;padding:6px 18px;font-size:13.5px;line-height:1.3;border-radius:10px}
+.btns #clear{padding:6px 14px}
+#copyItems{white-space:nowrap}
+#copySum{font-size:13px}
+.btns #copyItems{font-size:15px;padding:6px 22px}
+#paste::placeholder{color:var(--mute);opacity:.6;line-height:1.8}
+button.skylite{background:light-dark(#f3f8fd,#132230);color:light-dark(#5b8cc4,#7fa9d6);border-color:light-dark(#dce9f7,#22384e);font-weight:500}
+button.skylite:hover{background:light-dark(#e6f0fb,#182b3d)}
+button.sheetlite{background:color-mix(in srgb,var(--sheet) 12%,var(--card));color:var(--sheet);border-color:color-mix(in srgb,var(--sheet) 35%,transparent);font-weight:600}
+button.sheetlite:hover{background:color-mix(in srgb,var(--sheet) 20%,var(--card))}
 button.danger{color:var(--bad);border-color:color-mix(in srgb,var(--bad) 45%,transparent);background:var(--card)}
 button.danger:hover{background:color-mix(in srgb,var(--bad) 8%,var(--card))}
 button.done{background:var(--ok)!important;border-color:var(--ok)!important;color:var(--card)!important}
-.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:12px;color:var(--mute);margin-top:8px}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:12px;color:var(--mute);margin-top:10px}
 .legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
 .seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
 .seg button{border:0;border-radius:0;min-height:42px}
@@ -84,9 +96,11 @@ select.u.auto{border-color:var(--amber);border-style:dashed}
 #msg{font-size:14px;color:var(--ok)}
 .pt{display:flex;flex-wrap:wrap;gap:8px;align-items:end;margin-top:14px;padding-top:12px;border-top:1px dashed var(--line)}
 .pt label{display:flex;flex-direction:column;gap:2px;font-size:12px;color:var(--mute)}
-.pt input{width:96px;min-height:36px;padding:5px 8px;font-size:15px}
+.pt input{width:86px;min-height:36px;padding:5px 8px;font-size:15px}
 .pt button{min-height:36px;padding:5px 12px;font-size:14px}
 #msg3{font-size:13px;color:var(--ok)}
+.ptsum{display:flex;flex-direction:column;gap:2px;font-size:12px;color:var(--mute);min-width:76px}
+.ptsum b{font-size:16px;font-weight:400;line-height:36px;color:var(--mute);font-variant-numeric:tabular-nums;white-space:nowrap}
 .qy{width:72px;min-height:36px;padding:4px 6px;font-size:15px;text-align:right}
 @media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}.out{position:static}}
 @media(max-width:600px){table{font-size:13px}}
@@ -115,17 +129,20 @@ select.u.auto{border-color:var(--amber);border-style:dashed}
       <label>ราคายา ED<input id="ed" inputmode="decimal" autocomplete="off"></label>
       <label>ราคายา NED<input id="ned" inputmode="decimal" autocomplete="off"></label>
       <label>ราคาเวชภัณฑ์<input id="sup" inputmode="decimal" autocomplete="off"></label>
-      <button type="button" class="sheet" id="copyPt">คัดลอกคนไข้</button>
+      <div class="ptsum"><span>ราคารวม</span><b id="ptTotal">0.00</b></div><button type="button" class="sheet" id="copyPt">คัดลอกคนไข้</button>
       <span id="msg3" aria-live="polite"></span>
     </div>
   </div>
 
   <div class="card">
     <h2>วางรายการยาที่ไม่มารับ</h2>
-    <textarea id="paste" spellcheck="false" placeholder="วางรายการยาที่นี่ (ชื่อรายการ · จำนวน · ราคา)"></textarea>
+    <textarea id="paste" spellcheck="false" placeholder="วางรายการยาที่นี่ (ชื่อรายการ · จำนวน · ราคา)&#10;ระบบจะแปลงเป็นข้อความ note ใน HOSxP ให้อัตโนมัติ"></textarea>
     <p class="hint" id="pmsg" aria-live="polite" style="color:var(--bad);margin:6px 0 0"></p>
-    <div class="row" style="margin-top:10px"><button class="danger" id="clear">ล้าง</button><button class="sec" id="pasteBtn">แปลงเป็นข้อความ note ใน HOSxP</button><button class="sheet" id="copyItems" title="คัดลอกเฉพาะ ชื่อยา · จำนวน · ราคา ไปวางใน Sheet">คัดลอกรายการยา</button></div>
-    <div class="legend"><span><i style="background:var(--teal)"></i>คัดลอกไปวางใน HOSxP</span><span><i style="background:var(--sheet)"></i>คัดลอกไปวางใน Sheet</span><span><i style="background:var(--bad)"></i>ล้างข้อมูลคนไข้รายนี้</span></div>
+    <div class="btns">
+      <div class="bgrp"><button class="danger" id="clear">ล้าง</button></div>
+      <div class="bgrp"><button class="skylite" id="copySum" title="คัดลอกเฉพาะ ชื่อยา · EXP · Lot · จำนวน · ราคา (ไม่มีผลรวม)">คัดลอกรายการยา<br>แบบไม่มีผลรวมราคา</button><button class="sheet" id="copyItems" title="คัดลอกรายการยา พร้อมสูตรรวมราคาและยอดรวม (สีเหลือง)">คัดลอกรายการยา</button></div>
+    </div>
+    <div class="legend"><span><i style="background:var(--teal)"></i>คัดลอกไปวางใน HOSxP</span><span><i style="background:var(--sheet)"></i><i style="background:#9cc3ec"></i>คัดลอกไปวางใน Sheet</span><span><i style="background:var(--bad)"></i>ล้างข้อมูลคนไข้รายนี้</span></div>
     <p class="hint" id="msg2" aria-live="polite" style="color:var(--ok)"></p>
     <p class="hint">จำนวนรายการ “มารับ/ไม่มารับ” ตั้งให้เท่ากับจำนวนรายการที่วางโดยอัตโนมัติ แก้ไขเองได้<br>หน่วยตั้งให้อัตโนมัติจากชื่อยา (เช่น SYR → ขวด, CREAM → หลอด) ตรวจและเปลี่ยนได้ที่คอลัมน์หน่วย · ใส่ EXP และ Lot No. ได้ในแต่ละรายการ (ไปอยู่ในปุ่มคัดลอกรายการยา)<br>แต่ละบรรทัด = 1 รายการ เรียง ชื่อรายการ · จำนวน · ราคา (คั่นด้วย Tab จาก Excel หรือเว้นวรรคก็ได้) ถ้ามีหัวตารางหรือคอลัมน์รวมราคาติดมา เครื่องมือจะข้ามให้</p>
     <div class="tscroll"><table class="items"><thead><tr><th>#</th><th>ชื่อรายการ</th><th class="n">จำนวน</th><th class="n">ราคา</th><th class="n">รวม</th><th>หน่วย</th></tr></thead><tbody id="tb"></tbody></table></div>
@@ -273,7 +290,7 @@ document.addEventListener('click',e=>{if(!$('cal').hidden&&!e.target.closest('.d
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('cal').hidden){openCal(false);$('date').focus()}});
 $('okn').addEventListener('input',()=>{touchOk=true;render(false)});
 $('non').addEventListener('input',()=>{touchNo=true;render(false)});
-$('clear').onclick=()=>{$('paste').value='';qtyOv={};['hn','ed','ned','sup'].forEach(id=>$(id).value='');$('msg3').textContent='';$('msg2').textContent='';touchOk=touchNo=false;setEdited(false);$('msg').textContent='';render();$('paste').focus()};
+$('clear').onclick=()=>{$('paste').value='';qtyOv={};['hn','ed','ned','sup'].forEach(id=>$(id).value='');ptSum();$('msg3').textContent='';$('msg2').textContent='';touchOk=touchNo=false;setEdited(false);$('msg').textContent='';render();$('paste').focus()};
 async function copyText(text){
  try{await navigator.clipboard.writeText(text);return true}catch(e){}
  const ta=document.createElement('textarea');ta.value=text;ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.select();
@@ -286,6 +303,8 @@ async function copyRich(plain,html){
 $('tb').addEventListener('input',e=>{if(!e.target.classList.contains('qy'))return;const i=+e.target.dataset.i,r=items[i];if(!r)return;
  const v=String(e.target.value).trim()===''?0:num(e.target.value);if(isNaN(v))return;r.qty=v;qtyOv[r.name]=v;
  e.target.closest('tr').querySelector('.tot').textContent=fmt(v*r.price);render(false)});
+const ptSum=()=>{const v=id=>{const n=parseFloat(String($(id).value).replace(/,/g,''));return isFinite(n)?n:0};$('ptTotal').textContent=(v('ed')+v('ned')+v('sup')).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})};
+['ed','ned','sup'].forEach(id=>$(id).addEventListener('input',ptSum));
 $('copyPt').onclick=async()=>{
  const d=p2(sel.getDate())+'/'+p2(sel.getMonth()+1)+'/'+sel.getFullYear();
  const clean=v=>String(v).replace(/,/g,'').trim();
@@ -293,7 +312,7 @@ $('copyPt').onclick=async()=>{
  const F="font-family:Arial,sans-serif;font-size:11pt",T="mso-number-format:'\\@';";
  const html=`<table style="border-collapse:collapse;${F}"><tr>${row.map((v,i)=>`<td style="${F};${i<3?T:''}">${esc(v)}</td>`).join('')}</tr></table>`;
  const ok=await copyRich(row.join('\t'),html);flashBtn('copyPt',ok);$('msg3').textContent=ok?'':'คัดลอกไม่สำเร็จ'};
-$('copyItems').onclick=async()=>{
+async function copyItemsFn(withSum,btn){
  if(!items.length){$('msg2').textContent='ยังไม่มีรายการยาให้คัดลอก';return}
  const meta=r=>{const u=units[r.name]||{};return [(u.exp||'').trim(),(u.lot||'').trim()]};
  const r2=n=>Math.round(n*100)/100;
@@ -303,27 +322,20 @@ $('copyItems').onclick=async()=>{
  const fSum=`=SUM(INDIRECT("R[-${k}]C[-1]:RC[-1]",FALSE))`;
  const gRow='=R[0]C[-2]*R[0]C[-1]', gSum=`=SUM(R[-${k}]C[-1]:R[0]C[-1])`; /* Google Sheets native R1C1 */
  const grand=r2(items.reduce((a,r)=>a+r.qty*r.price,0));
- const tsv=items.map((r,i)=>[r.name,...meta(r),r.qty,r.price,fRow,...(i===k?[fSum]:[])].join('\t')).join('\n');
+ const tsv=items.map((r,i)=>[r.name,...meta(r),r.qty,r.price,...(withSum?[fRow,...(i===k?[fSum]:[])]:[])].join('\t')).join('\n');
  const F="font-family:Arial,sans-serif;font-size:11pt";
  const td=v=>`<td style="${F}">${esc(v)}</td>`;
  const num=v=>`<td style="${F}" data-sheets-value='{"1":3,"3":${v}}'>${v}</td>`;
  const fx=(xl,gs,val,extra='')=>`<td style="${F};${extra}" data-sheets-value='{"1":3,"3":${val}}' data-sheets-formula="${esc(gs)}">${esc(xl)}</td>`;
- const html=`<google-sheets-html-origin><table style="border-collapse:collapse;${F}">${items.map((r,i)=>`<tr>${td(r.name)}${meta(r).map(td).join('')}${num(r.qty)}${num(r.price)}${fx(fRow,gRow,r2(r.qty*r.price))}${i===k?fx(fSum,gSum,grand,'background-color:#ffff00'):''}</tr>`).join('')}</table></google-sheets-html-origin>`;
- const okI=await copyRich(tsv,html);flashBtn('copyItems',okI);
- $('msg2').textContent=okI?`คัดลอก ${items.length} รายการแล้ว ✓`:'คัดลอกไม่สำเร็จ ลองอีกครั้ง'};
-$('pasteBtn').onclick=async()=>{
- let txt='',types=[];
- try{if(navigator.clipboard.read){for(const it of await navigator.clipboard.read()){types.push(...it.types);
-   const get=async t=>it.types.includes(t)?await (await it.getType(t)).text():'';
-   txt=fromClip(await get('text/plain'),await get('text/html'),'');if(txt)break}}}catch(e){}
- if(!txt){try{txt=await navigator.clipboard.readText()}catch(e){}}
- if(txt&&txt.trim()){$('paste').value=txt;qtyOv={};touchOk=touchNo=false;$('pmsg').textContent=''}
- else if(types.length)$('pmsg').textContent='ข้อมูลที่คัดลอกมาเป็นแบบ '+types.join(', ')+' ซึ่งยังอ่านไม่ได้';
- render();$('txt').classList.add('flash');setTimeout(()=>$('txt').classList.remove('flash'),400)};
+ const html=`<google-sheets-html-origin><table style="border-collapse:collapse;${F}">${items.map((r,i)=>`<tr>${td(r.name)}${meta(r).map(td).join('')}${num(r.qty)}${num(r.price)}${withSum?fx(fRow,gRow,r2(r.qty*r.price))+(i===k?fx(fSum,gSum,grand,'background-color:#ffff00'):''):''}</tr>`).join('')}</table></google-sheets-html-origin>`;
+ const okI=await copyRich(tsv,html);flashBtn(btn,okI);
+ $('msg2').textContent=okI?`คัดลอก ${items.length} รายการแล้ว ✓`:'คัดลอกไม่สำเร็จ ลองอีกครั้ง'}
+$('copyItems').onclick=()=>copyItemsFn(true,'copyItems');
+$('copySum').onclick=()=>copyItemsFn(false,'copySum');
 $('txt').addEventListener('input',()=>{fit();setEdited($('txt').value!==auto)});
 $('regen').onclick=()=>{setEdited(false);$('txt').value=auto;fit()};
 window.addEventListener('resize',fit);
-const flashBtn=(id,ok)=>{if(!ok)return;const b=$(id),t=b.textContent;if(b.dataset.busy)return;b.dataset.busy=1;b.classList.add('done');b.textContent='คัดลอกแล้ว ✓';setTimeout(()=>{b.textContent=t;b.classList.remove('done');delete b.dataset.busy},1200)};
+const flashBtn=(id,ok)=>{if(!ok)return;const b=$(id),t=b.innerHTML;if(b.dataset.busy)return;b.dataset.busy=1;b.classList.add('done');b.textContent='คัดลอกแล้ว ✓';setTimeout(()=>{b.innerHTML=t;b.classList.remove('done');delete b.dataset.busy},1200)};
 $('copy').onclick=async()=>{const s=$('txt').value;
  const html=`<div style="font-family:'Cordia New',CordiaUPC,sans-serif;font-size:12pt">${s.split('\n').map(l=>esc(l)||'&nbsp;').join('<br>')}</div>`;
  const done=()=>{$('msg').textContent=''};
